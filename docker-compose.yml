@@ -29,6 +29,27 @@ services:
       retries: 3
       start_period: 15s
 
+  # Free-tier Supabase pauses a project after 7 days without activity.
+  # This pings the database once a day with a tiny read so it never
+  # goes idle. With RLS the anon key gets an empty list back, which
+  # still counts as activity.
+  supabase-keepalive:
+    image: curlimages/curl:8.11.1
+    env_file:
+      - .env
+    restart: unless-stopped
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        while true; do
+          status=$$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 10 \
+            "$$NEXT_PUBLIC_SUPABASE_URL/rest/v1/contacts?select=id&limit=1" \
+            -H "apikey: $$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $$NEXT_PUBLIC_SUPABASE_ANON_KEY")
+          echo "$$(date -u '+%Y-%m-%dT%H:%M:%SZ') supabase keep-alive: HTTP $$status"
+          sleep 86400
+        done
+
 networks:
   nginx_network:
     external: true
