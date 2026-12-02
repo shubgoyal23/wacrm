@@ -34,7 +34,7 @@ services:
   # goes idle. With RLS the anon key gets an empty list back, which
   # still counts as activity.
   supabase-keepalive:
-    image: curlimages/curl:8.11.1
+    image: curlimages/curl:latest
     env_file:
       - .env
     restart: unless-stopped
